@@ -5,7 +5,7 @@ PATTERN='gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-proj-[A-Za-
 
 RESULT="$(
   git grep \
-    -nE "$PATTERN" \
+    -lE "$PATTERN" \
     -- \
     ':!scripts/security-check.sh' \
     ':!node_modules' \
@@ -14,7 +14,7 @@ RESULT="$(
 )"
 
 if [ -n "$RESULT" ]; then
-  echo "❌ Mogelijke geheime sleutel gevonden:"
+  echo "❌ Mogelijk geheime sleutelmateriaal gevonden in:"
   printf '%s\n' "$RESULT"
   exit 1
 fi

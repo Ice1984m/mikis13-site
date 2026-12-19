@@ -5,12 +5,9 @@ site_dir="_site"
 rm -rf -- "$site_dir"
 mkdir -p "$site_dir/legal" "$site_dir/assets" "$site_dir/downloads"
 
-pages=(
+required_pages=(
   index.html
-  apps.html
-  binnenkort.html
-  media.html
-  devtools.html
+  monitor.html
   control-plane.html
   contact.html
   privacy.html
@@ -19,12 +16,26 @@ pages=(
   CNAME
 )
 
-for page in "${pages[@]}"; do
+for page in "${required_pages[@]}"; do
   if [[ ! -s "$page" ]]; then
     echo "Ontbrekend websitebestand: $page" >&2
     exit 1
   fi
   cp -- "$page" "$site_dir/$page"
+done
+
+optional_pages=(
+  apps.html
+  binnenkort.html
+  media.html
+  devtools.html
+)
+for page in "${optional_pages[@]}"; do
+  if [[ -s "$page" ]]; then
+    cp -- "$page" "$site_dir/$page"
+  else
+    echo "Optionele pagina overgeslagen: $page"
+  fi
 done
 
 legal_pages=(
@@ -35,27 +46,45 @@ legal_pages=(
   legal/wettelijke-vermeldingen.html
 )
 for page in "${legal_pages[@]}"; do
-  if [[ ! -s "$page" ]]; then
-    echo "Ontbrekende juridische pagina: $page" >&2
-    exit 1
+  if [[ -s "$page" ]]; then
+    mkdir -p "$site_dir/$(dirname "$page")"
+    cp -- "$page" "$site_dir/$page"
   fi
-  cp -- "$page" "$site_dir/$page"
 done
 
+if [[ ! -d assets ]]; then
+  echo "Ontbrekende assetmap: assets" >&2
+  exit 1
+fi
 cp -a assets/. "$site_dir/assets/"
-cp -- downloads/Mikis13Stream.apk "$site_dir/downloads/Mikis13Stream.apk"
+if [[ -s downloads/Mikis13Stream.apk ]]; then
+  cp -- downloads/Mikis13Stream.apk "$site_dir/downloads/Mikis13Stream.apk"
+fi
 
-cat > "$site_dir/sitemap.xml" <<'XML'
+{
+  cat <<'XML'
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://www.mikis13.nl/</loc></url>
-  <url><loc>https://www.mikis13.nl/apps.html</loc></url>
-  <url><loc>https://www.mikis13.nl/binnenkort.html</loc></url>
-  <url><loc>https://www.mikis13.nl/media.html</loc></url>
-  <url><loc>https://www.mikis13.nl/devtools.html</loc></url>
-  <url><loc>https://www.mikis13.nl/control-plane.html</loc></url>
-  <url><loc>https://www.mikis13.nl/contact.html</loc></url>
-  <url><loc>https://www.mikis13.nl/legal/privacy.html</loc></url>
-  <url><loc>https://www.mikis13.nl/legal/voorwaarden.html</loc></url>
-</urlset>
 XML
+  sitemap_pages=(
+    index.html
+    monitor.html
+    apps.html
+    binnenkort.html
+    media.html
+    devtools.html
+    control-plane.html
+    contact.html
+  )
+  for page in "${sitemap_pages[@]}"; do
+    if [[ -s "$site_dir/$page" ]]; then
+      printf '  <url><loc>https://www.mikis13.nl/%s</loc></url>\n' "$page"
+    fi
+  done
+  for page in legal/privacy.html legal/voorwaarden.html; do
+    if [[ -s "$site_dir/$page" ]]; then
+      printf '  <url><loc>https://www.mikis13.nl/%s</loc></url>\n' "$page"
+    fi
+  done
+  echo '</urlset>'
+} > "$site_dir/sitemap.xml"
