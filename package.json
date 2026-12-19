@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "bash scripts/prepare-pages-site.sh",
     "start": "node server.mjs"
   },
   "dependencies": {
